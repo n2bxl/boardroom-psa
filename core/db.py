@@ -672,9 +672,9 @@ def add_task_note(
 def update_task_note(
     note_id: int,
     body: str,
+    time_spent_minutes: Optional[int] = None,
 ) -> None:
     clean_body = body.strip()
-
     if not clean_body:
         raise ValueError("Task note cannot be empty.")
 
@@ -683,7 +683,7 @@ def update_task_note(
     with get_conn() as conn:
         row = conn.execute(
             """
-            SELECT task_id
+            SELECT task_id, time_spent_minutes
             FROM task_notes
             WHERE id = ?
             """,
@@ -695,13 +695,27 @@ def update_task_note(
 
         task_id = int(row["task_id"])
 
+        stored_time_spent_minutes = (
+            row["time_spent_minutes"]
+            if time_spent_minutes is None
+            else (
+                time_spent_minutes
+                if time_spent_minutes > 0
+                else None
+            )
+        )
+
         conn.execute(
             """
             UPDATE task_notes
-            SET body = ?
+            SET body = ?, time_spent_minutes = ?
             WHERE id = ?
             """,
-            (clean_body, note_id),
+            (
+                clean_body,
+                stored_time_spent_minutes,
+                note_id,
+            ),
         )
 
         conn.execute(
