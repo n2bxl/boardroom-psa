@@ -145,7 +145,14 @@ def test_init_db_runs_pending_migration_with_backup(
         due_date=None,
     )
 
-    def migrate_to_2(connection):
+    starting_version = db.CURRENT_SCHEMA_VERSION
+    target_version = starting_version + 1
+    existing_backups = set(
+        (temp_db.parent / "backups")
+        .glob("*.db")
+    )
+
+    def migrate_to_next(connection):
         connection.execute(
             """
             CREATE TABLE migration_marker (
@@ -171,14 +178,14 @@ def test_init_db_runs_pending_migration_with_backup(
     monkeypatch.setattr(
         db,
         "CURRENT_SCHEMA_VERSION",
-        2,
+        target_version,
     )
 
     monkeypatch.setattr(
         db,
         "MIGRATIONS",
         {
-            2: migrate_to_2,
+            target_version: migrate_to_next,
         },
     )
 
@@ -199,12 +206,16 @@ def test_init_db_runs_pending_migration_with_backup(
 
     preserved_task = db.get_task(task_id)
 
-    backups = list(
+    current_backups = set(
         (temp_db.parent / "backups")
         .glob("*.db")
     )
 
-    assert version == 2
+    new_backups = (
+        current_backups - existing_backups
+    )
+
+    assert version == target_version
     assert marker is not None
     assert (
         marker["message"]
@@ -217,14 +228,18 @@ def test_init_db_runs_pending_migration_with_backup(
         == "Preserve during migration"
     )
 
-    assert len(backups) == 1
+    assert len(new_backups) == 1
+
+    migration_backup = next(
+        iter(new_backups)
+    )
 
     with sqlite3.connect(
-        backups[0]
+        migration_backup
     ) as backup_connection:
         assert (
             db.get_schema_version(
                 backup_connection
             )
-            == 1
+            == starting_version
         )

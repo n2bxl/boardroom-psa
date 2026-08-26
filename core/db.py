@@ -19,9 +19,13 @@ from core.time_utils import utc_now_iso
 DB_PATH = Path("data") / "life.db"
 
 BASELINE_SCHEMA_VERSION = 1
-CURRENT_SCHEMA_VERSION = 1
+CURRENT_SCHEMA_VERSION = 2
 
-REQUIRED_SCHEMA: dict[str, frozenset[str]] = {
+
+BASELINE_REQUIRED_SCHEMA: dict[
+    str,
+    frozenset[str],
+] = {
     "tasks": frozenset(
         {
             "id",
@@ -32,7 +36,7 @@ REQUIRED_SCHEMA: dict[str, frozenset[str]] = {
             "created_at",
             "updated_at",
             "queue",
-            "waiting_reason",
+            "waiting_reason"
         }
     ),
     "notes": frozenset(
@@ -54,6 +58,17 @@ REQUIRED_SCHEMA: dict[str, frozenset[str]] = {
             "created_at",
             "time_spent_minutes",
         }
+    ),
+}
+
+REQUIRED_SCHEMA: dict[
+    str,
+    frozenset[str],
+] = {
+    **BASELINE_REQUIRED_SCHEMA,
+    "task_notes": (
+        BASELINE_REQUIRED_SCHEMA["task_notes"]
+        | frozenset({"deleted_at"})
     ),
 }
 
@@ -103,7 +118,17 @@ def validate_supported_schema_version(
 
 def get_schema_issues(
     connection: sqlite3.Connection,
+    required_schema: Optional[
+        dict[str, frozenset[str]]
+    ] = None
 ) -> list[str]:
+
+    expected_schema = (
+        REQUIRED_SCHEMA
+        if required_schema is None
+        else required_schema
+    )
+    
     table_rows = connection.execute(
         """
         SELECT name
@@ -120,7 +145,7 @@ def get_schema_issues(
     issues: list[str] = []
 
     missing_tables = sorted(
-        set(REQUIRED_SCHEMA) - table_names
+        set(expected_schema) - table_names
     )
 
     if missing_tables:
@@ -132,7 +157,7 @@ def get_schema_issues(
     for (
         table_name,
         required_columns,
-    ) in REQUIRED_SCHEMA.items():
+    ) in expected_schema.items():
         if table_name not in table_names:
             continue
 
@@ -227,7 +252,8 @@ def _initialize_baseline_schema() -> None:
 
     with get_conn() as conn:
         schema_issues = get_schema_issues(
-            conn
+            conn,
+            BASELINE_REQUIRED_SCHEMA,
         )
 
         if schema_issues:

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import pytest
 
 from core.migrations import (
+    MIGRATIONS,
     MigrationBackupError,
     MigrationError,
     MissingMigrationError,
@@ -330,3 +331,90 @@ def test_backup_names_never_overwrite_existing_file(
     assert first.exists()
     assert second.exists()
     assert first != second
+
+
+def test_version_2_migration_adds_task_note_deleted_at(
+    tmp_path,
+):
+    database_path = tmp_path / "life.db"
+
+    with sqlite3.connect(
+        database_path
+    ) as connection:
+        connection.execute(
+            """
+            CREATE TABLE task_notes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_id INTEGER NOT NULL,
+                body TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                time_spent_minutes INTEGER
+            );
+            """
+        )
+
+        connection.execute(
+            """
+            INSERT INTO task_notes (
+                task_id,
+                body,
+                created_at,
+                time_spent_minutes
+            )
+            VALUES (?, ?, ?, ?);
+            """,
+            (
+                1,
+                "Existing worklog",
+                "2026-08-25T12:00:00+00:00",
+                30,
+            ),
+        )
+
+        connection.execute(
+            "PRAGMA user_version = 1;"
+        )
+
+    with sqlite3.connect(
+        database_path
+    ) as connection:
+        result = run_pending_migrations(
+            connection,
+            database_path,
+            target_version=2,
+            migrations=MIGRATIONS,
+        )
+
+        columns = {
+            str(row[1])
+            for row in connection.execute(
+                "PRAGMA table_info(task_notes);"
+            ).fetchall()
+        }
+
+        row = connection.execute(
+            """
+            SELECT body, time_spent_minutes, deleted_at
+            FROM task_notes
+            WHERE id = 1;
+            """
+        ).fetchone()
+
+        schema_version = get_schema_version(
+            connection
+        )
+
+    assert "deleted_at" in columns
+
+    assert row == (
+        "Existing worklog",
+        30,
+        None,
+    )
+
+    assert schema_version == 2
+    assert result.starting_version == 1
+    assert result.ending_version == 2
+    assert result.applied_versions == (2,)
+    assert result.backup_path is not None
+    assert result.backup_path.exists()

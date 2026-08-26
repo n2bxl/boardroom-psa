@@ -18,7 +18,28 @@ Migration = Callable[[sqlite3.Connection], None]
 # MIGRATIONS = {
 #     2: migrate_to_version_2,
 # }
-MIGRATIONS: dict[int, Migration] = {}
+
+def migrate_to_version_2(
+        connection: sqlite3.Connection,
+) -> None:
+    task_note_columns = {
+        str(row[1])
+        for row in connection.execute(
+            "PRAGMA table_info(task_notes);"
+        ).fetchall()
+    }
+
+    if "deleted_at" not in task_note_columns:
+        connection.execute(
+            """
+            ALTER TABLE task_notes
+            ADD COLUMN deleted_at TEXT;
+            """
+        )
+
+MIGRATIONS: dict[int, Migration] = {
+    2: migrate_to_version_2
+}
 
 
 class MigrationError(RuntimeError):

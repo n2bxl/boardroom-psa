@@ -74,7 +74,7 @@ def test_healthy_database_passes_required_checks(
     assert version_result.status == "PASS"
     assert (
         version_result.details
-        == "1 (supported)"
+        == f"{db.CURRENT_SCHEMA_VERSION} (supported)"
     )
 
 def test_missing_required_table_fails_health_check(
