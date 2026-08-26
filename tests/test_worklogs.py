@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ui import worklogs
+from ui.board import BOARD_SELECTED_TASK_KEY
 from streamlit.testing.v1 import AppTest
 
 
@@ -83,6 +84,20 @@ def _button_by_label(app, label):
     )
 
 
+def _app_with_board_selection():
+    app = AppTest.from_function(
+        _render_task_notes_app
+    )
+
+    app.session_state[
+        BOARD_SELECTED_TASK_KEY
+    ] = 1
+
+    app.run()
+
+    return app
+
+
 def test_render_task_notes_places_entry_before_history(monkeypatch):
     render_order = []
 
@@ -128,9 +143,7 @@ def test_render_task_notes_with_existing_note():
 
 
 def test_task_note_delete_cancel_returns_to_edit():
-    app = AppTest.from_function(
-        _render_task_notes_app
-    ).run()
+    app = _app_with_board_selection()
 
     _button_by_label(
         app,
@@ -192,11 +205,15 @@ def test_task_note_delete_cancel_returns_to_edit():
     assert "Save note" in labels
     assert "Delete" in labels
 
+    assert (
+        app.session_state[
+            BOARD_SELECTED_TASK_KEY
+        ] == 1
+    )
+
 
 def test_task_note_confirm_delete():
-    app = AppTest.from_function(
-        _render_task_notes_app
-    ).run()
+    app = _app_with_board_selection()
 
     _button_by_label(
         app,
@@ -241,6 +258,12 @@ def test_task_note_confirm_delete():
         for info in app.info
     )
 
+    assert (
+        app.session_state[
+            BOARD_SELECTED_TASK_KEY
+        ] == 1
+    )
+
 def test_task_note_edit_can_update_time():
     app = AppTest.from_function(
         _render_task_notes_app
@@ -282,4 +305,88 @@ def test_task_note_edit_can_update_time():
             "test_updated_task_note_time"
         ]
         == 45
+    )
+
+
+def test_task_note_add_preserves_board_selection():
+    app = _app_with_board_selection()
+
+    note_input = next(
+        text_area
+        for text_area in app.text_area
+        if text_area.label == "Add a note/worklog"
+    )
+
+    note_input.set_value(
+        "Selection regression test"
+    )
+
+    _button_by_label(
+        app,
+        "Add note",
+    ).click().run()
+
+    assert len(app.exception) == 0
+
+    assert (
+        app.session_state[
+            BOARD_SELECTED_TASK_KEY
+        ]
+        == 1
+    )
+
+
+def test_task_note_save_preserves_board_selection():
+    app = _app_with_board_selection()
+
+    _button_by_label(
+        app,
+        "Edit",
+    ).click().run()
+
+    edited_body = next(
+        text_area
+        for text_area in app.text_area
+        if text_area.label == "Edit note"
+    )
+
+    edited_body.set_value(
+        "Updated regression test worklog"
+    )
+
+    _button_by_label(
+        app,
+        "Save note",
+    ).click().run()
+
+    assert len(app.exception) == 0
+
+    assert (
+        app.session_state[
+            BOARD_SELECTED_TASK_KEY
+        ]
+        == 1
+    )
+
+
+def test_task_note_edit_cancel_preserves_board_selection():
+    app = _app_with_board_selection()
+
+    _button_by_label(
+        app,
+        "Edit",
+    ).click().run()
+
+    _button_by_label(
+        app,
+        "Cancel",
+    ).click().run()
+
+    assert len(app.exception) == 0
+
+    assert (
+        app.session_state[
+            BOARD_SELECTED_TASK_KEY
+        ]
+        == 1
     )
