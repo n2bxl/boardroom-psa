@@ -42,10 +42,22 @@ def _render_task_notes_app():
     def add_task_note(*args, **kwargs):
         return None
 
-    def update_task_note(note_id, body):
+    def update_task_note(
+            note_id,
+            body,
+            time_spent_minutes=None,
+    ):
         st.session_state[
             "test_updated_task_note_id"
         ] = note_id
+
+        st.session_state[
+            "test_updated_task_note_body"
+        ] = body
+
+        st.session_state[
+            "test_updated_task_note_time"
+        ] = time_spent_minutes
 
     def delete_task_note(note_id):
         st.session_state[
@@ -227,4 +239,47 @@ def test_task_note_confirm_delete():
     assert any(
         "No notes yet" in info.value
         for info in app.info
+    )
+
+def test_task_note_edit_can_update_time():
+    app = AppTest.from_function(
+        _render_task_notes_app
+    ).run()
+
+    _button_by_label(
+        app,
+        "Edit",
+    ).click().run()
+
+    assert len(app.exception) == 0
+
+    edit_time_input = next(
+        number_input
+        for number_input in app.number_input
+        if number_input.value == 30
+    )
+
+    assert edit_time_input.value == 30
+
+    edit_time_input.set_value(45)
+
+    _button_by_label(
+        app,
+        "Save note",
+    ).click().run()
+
+    assert len(app.exception) == 0
+
+    assert (
+        app.session_state[
+            "test_updated_task_note_id"
+        ]
+        == 7
+    )
+
+    assert (
+        app.session_state[
+            "test_updated_task_note_time"
+        ]
+        == 45
     )

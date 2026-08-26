@@ -193,6 +193,18 @@ def render_task_note_history(
                             ),
                         )
 
+                        edited_time_spent_minutes = st.number_input(
+                            "Time spent (minutes)",
+                            min_value=0,
+                            step=int(
+                                get_setting(
+                                    "time_log_step_minutes"
+                                )
+                            ),
+                            value=int(time_spent or 0),
+                            key=f"edit_task_note_time_{note.id}",
+                        )
+
                         save_col, cancel_col, delete_col = st.columns(3)
 
                         with save_col:
@@ -242,6 +254,9 @@ def render_task_note_history(
                             update_task_note(
                                 note.id,
                                 edited_body,
+                                time_spent_minutes=(
+                                    edited_time_spent_minutes
+                                ),
                             )
 
                             st.session_state[
