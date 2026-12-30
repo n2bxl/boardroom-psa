@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from core.config import DEFAULTS
-from core.db import get_task, list_tasks
+from core.db import list_tasks
 from core.note_service import (
     create_note,
     find_notes,
@@ -19,8 +19,7 @@ from ui.text_utils import preview_text
 def _set_notes_flash(message: str) -> None:
     st.session_state["notes_flash"] = message
 
-def _note_task_options():
-    tasks = list_tasks()
+def _note_task_options(tasks):
     options = [("", None)]
     options.extend((f"{t.id} – {t.title}", t.id) for t in tasks)
     return options
@@ -34,10 +33,9 @@ def _task_id_to_index(options, task_id):
 def _consume_selected_note_id():
     return st.session_state.pop("selected_note_id", None)
 
-def render_note_create_form(get_setting):
+def render_note_create_form(get_setting, task_options):
     st.markdown("### Add note")
 
-    task_options = _note_task_options()
 
     with st.form("add_note_form", clear_on_submit=True):
         title = st.text_input("Title", placeholder="Quick note title")
@@ -80,8 +78,7 @@ def render_note_search():
         key="notes_search_query",
     )
 
-def render_note_edit_form(note, get_setting):
-    task_options = _note_task_options()
+def render_note_edit_form(note, get_setting, task_options):
 
     with st.form(f"edit_note_form{note.id}", clear_on_submit=False):
         title = st.text_input(
@@ -139,6 +136,8 @@ def render_note_card(
     display_tz: str,
     preview_limit: int,
     get_setting,
+    task_options,
+    task_map,
     selected_note_id: int | None = None,
 ):
     editing_note_id = st.session_state.get("editing_note_id")
@@ -158,14 +157,14 @@ def render_note_card(
 
     with st.expander(expander_label, expanded=should_expand):
         if editing_note_id == note.id:
-            render_note_edit_form(note, get_setting)
+            render_note_edit_form(note, get_setting, task_options)
             return
 
         meta_parts = []
         if note.tags:
             meta_parts.append(f"Tags: {note.tags}")
         if getattr(note, "task_id", None):
-            linked_task = get_task(note.task_id)
+            linked_task = task_map.get(note.task_id)
             if linked_task:
                 meta_parts.append(f"Linked task: {linked_task.id} | {linked_task.title}")
             else:
@@ -188,6 +187,10 @@ def render_note_card(
             st.rerun()
 
         if confirm_delete_note_id == note.id:
+            st.caption("Move this note to the Recycle Bin in Settings?")
+            if st.button("Cancel deletion", key=f"cancel_delete_note_{note.id}"):
+                st.session_state["confirm_delete_note_id"] = None
+                st.rerun()
             if c2.button(
                 "Confirm delete",
                 key=f"confirm_delete_note_btn_{note.id}",
@@ -197,7 +200,7 @@ def render_note_card(
                 st.session_state["confirm_delete_note_id"] = None
                 if st.session_state.get("editing_note_id") == note.id:
                     st.session_state["editing_note_id"] = None
-                _set_notes_flash("Note deleted.")
+                _set_notes_flash("Note moved to the Recycle Bin.")
                 st.rerun()
         else:
             if c2.button(
@@ -214,6 +217,8 @@ def render_notes_list(
     display_tz: str,
     preview_limit: int,
     get_setting,
+    task_options,
+    task_map,
     selected_note_id: int | None = None,
 ):
     if not notes:
@@ -226,10 +231,12 @@ def render_notes_list(
             display_tz,
             preview_limit,
             get_setting,
+            task_options,
+            task_map,
             selected_note_id=selected_note_id,
         )
 
-def render_notes(get_setting):
+def render_notes(get_setting, tasks=None):
     st.subheader("Notes")
 
     st.session_state.setdefault("editing_note_id", None)
@@ -245,7 +252,10 @@ def render_notes(get_setting):
     preview_limit = int(get_setting("note_preview_length"))
     recent_notes_limit = int(get_setting("recent_notes_limit"))
 
-    render_note_create_form(get_setting)
+    if tasks is None:
+        tasks = list_tasks()
+    task_options = _note_task_options(tasks)
+    render_note_create_form(get_setting, task_options)
 
     st.divider()
 
@@ -262,5 +272,7 @@ def render_notes(get_setting):
         display_tz,
         preview_limit,
         get_setting,
+        task_options,
+        {t.id: t for t in tasks},
         selected_note_id=selected_note_id,
     )

@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from core.constants import QUEUES, PRIORITIES, STATUS_ORDER, WAITING_REASONS
-from core.db import add_task, add_task_note
+from core.db import add_task
 from core.version import __version__
 
 
@@ -38,8 +38,9 @@ def render_sidebar(get_setting) -> None:
                 if not t_title.strip():
                     st.warning("Summary is required.")
                 else:
-                    task_id = add_task(
+                    add_task(
                         title=t_title,
+                        initial_note=t_note,
                         priority=t_priority,
                         due_date=str(t_due) if t_due else None,
                         queue=t_queue,
@@ -50,8 +51,6 @@ def render_sidebar(get_setting) -> None:
                             else None
                         ),
                     )
-                    if t_note.strip():
-                        add_task_note(task_id, t_note)
 
                     st.success("Created.")
                     st.rerun()

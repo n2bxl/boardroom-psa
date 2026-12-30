@@ -21,6 +21,16 @@ def format_minutes(minutes: int) -> str:
         return f"{hours}h"
     return f"{mins}m"
 
+def _time_input(get_setting, *, minutes=0, key=None):
+    return st.number_input(
+        "Time spent (minutes)",
+        min_value=0,
+        step=int(get_setting("time_log_step_minutes")),
+        value=int(minutes or 0),
+        key=key,
+    )
+
+
 def render_task_note_entry(
     task_id: int,
     add_task_note,
@@ -33,12 +43,7 @@ def render_task_note_entry(
             height=int(get_setting("task_note_height")),
         )
 
-        time_spent_minutes = st.number_input(
-            "Time spent (minutes)",
-            min_value=0,
-            step=int(get_setting("time_log_step_minutes")),
-            value=0,
-        )
+        time_spent_minutes = _time_input(get_setting)
 
         submitted = st.form_submit_button("Add note", type="primary")
         if submitted:
@@ -134,8 +139,7 @@ def render_task_note_history(
             ):
                 if is_confirming_delete:
                     st.warning(
-                        "Delete this note/worklog? "
-                        "This cannot be undone."
+                        "Move this worklog to the Recycle Bin in Settings?"
                     )
 
                     confirm_col, cancel_delete_col = st.columns(2)
@@ -193,16 +197,8 @@ def render_task_note_history(
                             ),
                         )
 
-                        edited_time_spent_minutes = st.number_input(
-                            "Time spent (minutes)",
-                            min_value=0,
-                            step=int(
-                                get_setting(
-                                    "time_log_step_minutes"
-                                )
-                            ),
-                            value=int(time_spent or 0),
-                            key=f"edit_task_note_time_{note.id}",
+                        edited_time_spent_minutes = _time_input(
+                            get_setting, minutes=time_spent, key=f"edit_task_note_time_{note.id}"
                         )
 
                         save_col, cancel_col, delete_col = st.columns(3)

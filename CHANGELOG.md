@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 We follow Semantic Versioning (MAJOR.MINOR.PATCH).
 
 ---
+## [0.7.0] - Data Integrity and Recovery
+
+### Upgrade
+
+Back up the project’s `data/` directory before launching this version. Boardroom upgrades
+the database to schema v3 on first launch. Earlier builds that support only v2 cannot
+open the upgraded database. See [Data protection and recovery](README.md#data-protection-and-recovery).
+
+### Added
+
+- Restore deleted worklogs and standalone notes from **Settings → Recycle Bin**.
+  Restoring a worklog brings back its original timestamp and logged minutes.
+- Confirm permanent deletion individually or set a retention period in days. The default
+  of **0** keeps deleted items indefinitely. A positive setting also applies to existing items.
+- Correct logged minutes in the worklog editor, including clearing time by entering zero.
+- Keep the latest Daily Triage report visible across reruns in the same session.
+
+### Fixed
+
+- Validate task titles, status, priority, queue and worklog minutes before saving.
+  Closing a waiting task clears its waiting reason.
+- Save tasks and their initial notes together. Save title and detail changes together.
+- Exclude deleted items from search, recent activity and time totals.
+- Expand Board filters when needed to show a task opened from Home.
+- Use the configured timezone for due dates and the same urgency rules for Home and Daily Triage.
+
+### Maintenance
+
+- Back up populated legacy databases before normalization and roll back failed schema changes.
+- Resolve data paths from the project root. Ignore runtime files and reject tracked data in CI.
+- Group logged-time totals in one query and reuse loaded tasks for note links.
+- Split persistence into repositories and add Ruff checks and regression tests.
+
 ## [0.6.2] - Task Notes and Worklog Maintenance
 
 ### Added

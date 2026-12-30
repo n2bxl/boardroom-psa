@@ -52,3 +52,14 @@
 - [ ] Reset to defaults restores the active threshold to 3 days
 - [ ] Reset to defaults restores the slider to 3 days
 - [ ] Existing immediate-apply settings still work
+
+## Upgrade and recovery (use a disposable copy)
+
+- [ ] Launch against a populated v2 fixture. Verify v3, a pre-upgrade snapshot and the health report.
+- [ ] Open a filtered-out task from Home. Confirm it stays selected after editing a worklog.
+- [ ] Log six minutes, delete the worklog, and verify its absence from Home and task totals.
+- [ ] Restore it in Settings. Verify the original creation time and six minutes appear once.
+- [ ] Repeat with a linked standalone note. Verify search and the task link after restore.
+- [ ] Cancel a permanent deletion, then confirm it on a disposable item only.
+- [ ] Verify retention is zero by default. Test a positive value only with disposable records.
+- [ ] Run Daily Triage with a local model, change filters and check the snapshot remains visible.

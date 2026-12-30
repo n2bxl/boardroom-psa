@@ -59,14 +59,14 @@ def today_iso() -> str:
     """Return today's local date in ISO format."""
     return date.today().isoformat()
 
-def is_due_today(value: str | None) -> bool:
+def is_due_today(value: str | None, today: date | None = None) -> bool:
     """Return True if the given due date is today."""
-    return parse_due_date(value) == date.today()
+    return parse_due_date(value) == (today or date.today())
 
-def is_overdue(value: str | None) -> bool:
+def is_overdue(value: str | None, today: date | None = None) -> bool:
     """Return True if the given due date is in the past."""
     parsed = parse_due_date(value)
-    return parsed is not None and parsed < date.today()
+    return parsed is not None and parsed < (today or date.today())
 
 def due_date_sort_key(value: str | None) -> date:
     """

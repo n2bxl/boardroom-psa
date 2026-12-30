@@ -54,23 +54,30 @@ Historical task notes should primarily behave as records to read. Editing or del
 * [x] Update task activity timestamps after note edits
 * [x] Add regression coverage for task-note editing
 * [x] Preserve the selected task after worklog edits and deletions
-* [ ] Allow logged time on an existing worklog entry to be corrected
-* [ ] Reuse the existing Task Note / Worklog time-entry UI when editing logged time rather than introducing a separate editing control
-* [ ] Pre-populate the edit-time control with the entry's currently logged time
-* [ ] Preserve user-configured time-entry increments and related Settings behavior when editing existing worklogs
-* [ ] Allow note text and logged time to be changed independently or together through the existing **Save note** action
-* [ ] Allow logged time to be reduced to zero where appropriate
-* [ ] Ensure edited time entries immediately update task time totals
-* [ ] Update parent task activity timestamps after logged-time corrections
-* [ ] Add database regression coverage for increasing, decreasing, clearing, and preserving logged time
-* [ ] Add Streamlit AppTest coverage for editing existing logged time
-* [ ] Consider extracting the shared time-entry UI into a reusable `worklogs.py` helper if doing so reduces duplication without complicating the current design
+* [x] Allow logged time on an existing worklog entry to be corrected
+* [x] Reuse the existing Task Note / Worklog time-entry UI when editing logged time rather than introducing a separate editing control
+* [x] Pre-populate the edit-time control with the entry's currently logged time
+* [x] Preserve user-configured time-entry increments and related Settings behavior when editing existing worklogs
+* [x] Allow note text and logged time to be changed independently or together through the existing **Save note** action
+* [x] Allow logged time to be reduced to zero where appropriate
+* [x] Ensure edited time entries immediately update task time totals
+* [x] Update parent task activity timestamps after logged-time corrections
+* [x] Add database regression coverage for increasing, decreasing, clearing, and preserving logged time
+* [x] Add Streamlit AppTest coverage for editing existing logged time
+* [x] Use the same time-entry helper for new and edited worklogs
 
-**Next sprint focus:** complete logged-time editing while preserving the existing Add Task Note / Worklog experience and user-configured time-entry behavior.
+### 0.7.0 - Data Integrity and Recovery
+
+* [x] Pass all 129 automated tests and the Ruff checks
+* [x] Verify the v2 to v3 upgrade and run the read-only database health check
+* [x] Smoke-test filtered task navigation, worklog editing, deletion, restoration, time totals and Daily Triage
+* [x] Verify retention and permanent deletion against disposable records
+
+**Remaining recovery work:** test the documented backup restoration procedure on a disposable copy. See [User-Controlled Backup](#user-controlled-backup).
 
 ### Soft Delete and Recycle Bin
 
-Adopt a reusable deletion model rather than permanently deleting records immediately.
+Notes and worklogs share a deletion model. Other record types can adopt it as needed.
 
 **General lifecycle:**
 
@@ -78,23 +85,23 @@ Adopt a reusable deletion model rather than permanently deleting records immedia
 
 Initial goals:
 
-* [ ] Define a reusable soft-delete strategy for Boardroom records
-* [ ] Prefer a `deleted_at` style lifecycle over immediate row deletion
-* [ ] Exclude soft-deleted records from normal application queries
-* [ ] Create a **Recycle Bin** interface
-* [ ] Allow deleted records to be restored during the grace period
-* [ ] Allow deliberate permanent deletion where appropriate
-* [ ] Add a configurable deletion grace period in Settings
-* [ ] Consider **Never automatically purge** as an available retention option
-* [ ] Place Recycle Bin access near deletion-retention Settings
-* [ ] Add database and regression tests for delete, restore, and purge behavior
-* [ ] Ensure parent task timestamps and time totals remain correct after worklog deletion or restoration
+* [x] Define a reusable soft-delete strategy for Boardroom records
+* [x] Prefer a `deleted_at` style lifecycle over immediate row deletion
+* [x] Exclude soft-deleted records from normal application queries
+* [x] Create a **Recycle Bin** interface
+* [x] Allow deleted records to be restored during the grace period
+* [x] Allow deliberate permanent deletion where appropriate
+* [x] Add a configurable deletion grace period in Settings
+* [x] Consider **Never automatically purge** as an available retention option
+* [x] Place Recycle Bin access near deletion-retention Settings
+* [x] Add database and regression tests for delete, restore, and purge behavior
+* [x] Ensure parent task timestamps and time totals remain correct after worklog deletion or restoration
 
 ### Task Note Deletion
 
-Task Notes are the first record type being prepared for the generalized soft-delete system.
+Task notes and standalone notes share the Recycle Bin lifecycle.
 
-The current deletion workflow intentionally establishes the user-facing interaction and database contract first. Until the generalized soft-delete infrastructure is implemented, deletion removes the task-note row immediately after explicit confirmation.
+Confirming deletion moves the entry to Settings → Recycle Bin. Permanent deletion requires a second explicit action there, or a saved nonzero retention policy.
 
 * [x] Show **Delete** only after entering task-note Edit mode
 * [x] Require a deliberate confirmation step before deletion
@@ -105,10 +112,10 @@ The current deletion workflow intentionally establishes the user-facing interact
 * [x] Add database regression coverage for task-note deletion
 * [x] Add UI regression coverage for rendering, entering Edit mode, canceling deletion, and confirming deletion
 * [x] Keep task-note action buttons visually consistent across Save, Cancel, and Delete actions
-* [ ] Replace immediate row deletion with the generalized soft-delete lifecycle
-* [ ] Restore deleted notes through the Recycle Bin
-* [ ] Preserve logged-time correctness when restoring a deleted worklog
-* [ ] Add regression tests for restoring and permanently purging task notes
+* [x] Replace immediate row deletion with the generalized soft-delete lifecycle
+* [x] Restore deleted notes through the Recycle Bin
+* [x] Preserve logged-time correctness when restoring a deleted worklog
+* [x] Add regression tests for restoring and permanently purging task notes
 
 ### Initial Context and Pinning
 
@@ -154,7 +161,7 @@ Existing migration backups protect database upgrades. Before 1.0, the user shoul
 * [ ] Add a user-initiated **Create Backup** action
 * [ ] Show the most recent backup date or status
 * [ ] Provide easy access to the backup location where practical
-* [ ] Document the recovery process
+* [x] Document the recovery process
 * [ ] Validate manually created backups before reporting success
 * [ ] Keep restoration conservative and safe
 * [ ] Do not require a full automated Restore UI if a documented manual restore procedure is safer for 1.0
@@ -435,11 +442,11 @@ The application should already be functionally complete during 0.9.x. The purpos
 
 * [ ] Update README installation instructions
 * [ ] Document first-run behavior
-* [ ] Document database location
-* [ ] Document settings storage
+* [x] Document database location
+* [x] Document settings storage
 * [ ] Document backup creation
-* [ ] Document database restoration
-* [ ] Document the Recycle Bin and deletion grace period
+* [x] Document database restoration
+* [x] Document the Recycle Bin and deletion grace period
 * [ ] Document Events
 * [ ] Document time logging and Time Intelligence
 * [ ] Document Daily Triage
@@ -622,6 +629,9 @@ Possible future additions:
 * [x] Add regression testing for previously observed navigation and worklog failures
 * [x] Add Streamlit UI regression coverage for task-note rendering and deletion workflows
 * [x] Establish automated GitHub Actions testing
+* [x] Reject tracked runtime data and lint Python in CI
+* [x] Apply the selected timezone to due dates and share urgency scoring across Home and Daily Triage
+* [x] Keep Daily Triage snapshots visible across session reruns
 
 ---
 

@@ -128,9 +128,13 @@ def check_database(
     )
 
     try:
+        version = db.get_schema_version(connection)
+        # A healthy pre-upgrade file need only match its own schema.
+        expected = {0: db.BASELINE_REQUIRED_SCHEMA, 1: db.BASELINE_REQUIRED_SCHEMA,
+                    2: db.VERSION_2_SCHEMA}.get(version, REQUIRED_SCHEMA)
         table_names = _get_table_names(connection)
         missing_tables = sorted(
-            set(REQUIRED_SCHEMA) - table_names
+            set(expected) - table_names
         )
 
         if missing_tables:
@@ -156,7 +160,7 @@ def check_database(
             for (
                 table_name,
                 required_columns,
-            ) in REQUIRED_SCHEMA.items():
+            ) in expected.items():
                 existing_columns = _get_column_names(
                     connection,
                     table_name,

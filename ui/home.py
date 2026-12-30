@@ -5,34 +5,13 @@ from __future__ import annotations
 import streamlit as st
 
 from core.config import DEFAULTS
-from core.constants import PRIORITY_ICONS, OPEN_STATUSES
-from core.db import list_tasks, list_recent_task_activity, list_recent_notes, get_task
-from core.date_utils import due_date_sort_key, is_due_today, is_overdue
-from core.time_utils import resolve_timezone, format_timestamp_for_display
+from core.constants import PRIORITY_ICONS
+from core.db import list_recent_notes, list_recent_task_activity
+from core.time_utils import format_timestamp_for_display, resolve_timezone
 from ui.text_utils import preview_text
 from ui.worklogs import format_minutes
 
 # --- Helpers ---
-
-def compute_kpis(tasks):
-    open_tasks = [
-        t for t in tasks
-        if t.status in OPEN_STATUSES
-    ]
-    due_today = [
-        t for t in open_tasks
-        if is_due_today(t.due_date)
-    ]
-    overdue = [
-        t for t in open_tasks
-        if is_overdue(t.due_date)
-    ]
-    waiting = [
-        t for t in open_tasks
-        if t.status == "Waiting"
-    ]
-
-    return open_tasks, due_today, overdue, waiting
 
 def jump_to_task(task_id: int):
     st.session_state["selected_task_id"] = task_id
@@ -69,7 +48,7 @@ def render_recent_tasks(items, display_tz: str, preview_limit: int):
         
         st.divider()
 
-def render_recent_notes(items, display_tz: str, preview_limit: int):
+def render_recent_notes(items, display_tz: str, preview_limit: int, task_map):
     st.markdown("#### Recent Notes")
 
     if not items:
@@ -88,7 +67,7 @@ def render_recent_notes(items, display_tz: str, preview_limit: int):
             meta_parts.append(f"Tags: {note.tags}")
 
         if getattr(note, "task_id", None):
-            linked_task = get_task(note.task_id)
+            linked_task = task_map.get(note.task_id)
             if linked_task:
                 meta_parts.append(f"Linked to {linked_task.title}")
             else:
@@ -104,7 +83,7 @@ def render_recent_notes(items, display_tz: str, preview_limit: int):
 
 # --- Home ---
 
-def render_home(get_setting):
+def render_home(get_setting, tasks, intelligence):
     st.subheader("Home")
 
     recent_activity_limit = int(get_setting("recent_activity_limit"))
@@ -112,8 +91,7 @@ def render_home(get_setting):
     note_preview_length = int(get_setting("note_preview_length"))
     today_focus_limit = int(get_setting("today_focus_limit"))
 
-    tasks = list_tasks()
-    open_tasks, due_today, overdue, waiting = compute_kpis(tasks)
+    open_tasks, due_today, overdue, waiting = intelligence.compute_kpis(tasks)
 
     c1, c2, c3, c4 = st.columns(4)
 
@@ -128,15 +106,7 @@ def render_home(get_setting):
 
     st.markdown("### Today's Focus")
 
-    focus = [t for t in tasks if t.status in OPEN_STATUSES]
-    focus = sorted(
-        focus,
-        key=lambda t: (
-            t.priority != "High",
-            due_date_sort_key(t.due_date),
-            t.title.lower(),
-        ),
-    )
+    focus = intelligence.ranked(open_tasks)
 
     if not focus:
         st.info("Nothing urgent today.")
@@ -177,6 +147,7 @@ def render_home(get_setting):
     with right_col:
         render_recent_notes(
             items=recent_note_items,
+            task_map={task.id: task for task in tasks},
             display_tz=display_tz,
             preview_limit=note_preview_length,
         )

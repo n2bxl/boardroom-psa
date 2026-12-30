@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -37,8 +38,16 @@ def migrate_to_version_2(
             """
         )
 
+def migrate_to_version_3(connection: sqlite3.Connection) -> None:
+    """Give standalone notes the same lifecycle as worklogs."""
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(notes)")}
+    if "deleted_at" not in columns:
+        connection.execute("ALTER TABLE notes ADD COLUMN deleted_at TEXT")
+
+
 MIGRATIONS: dict[int, Migration] = {
-    2: migrate_to_version_2
+    2: migrate_to_version_2,
+    3: migrate_to_version_3,
 }
 
 
@@ -241,9 +250,7 @@ def create_database_backup(
     )
 
     try:
-        with sqlite3.connect(
-            backup_path
-        ) as backup_connection:
+        with closing(sqlite3.connect(backup_path)) as backup_connection:
             source_connection.backup(
                 backup_connection
             )
@@ -281,6 +288,7 @@ def run_pending_migrations(
     ) = None,
     backup_dir: Path | str | None = None,
     now: datetime | None = None,
+    validate_target: Migration | None = None,
 ) -> MigrationRunResult:
     if connection.in_transaction:
         raise MigrationError(
@@ -348,7 +356,11 @@ def run_pending_migrations(
                 "BEGIN IMMEDIATE;"
             )
 
+            if get_schema_version(connection) != version - 1:
+                raise MigrationError("The schema changed during migration. Restart Boardroom.")
             migration(connection)
+            if version == target_version and validate_target is not None:
+                validate_target(connection)
 
             _validate_database_integrity(
                 connection

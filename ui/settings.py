@@ -9,46 +9,18 @@ import streamlit as st
 
 from core.config import DEFAULTS
 from core.settings_store import (
-    save_settings as write_settings_file,
+    FLOAT_RANGES,
+    INT_RANGES,
 )
+from core.settings_store import save_settings as write_settings_file
 from core.version import __version__
-
+from ui.recycle_bin import render_recycle_bin
 
 SETTINGS_FORM_KEY = "settings_form"
 SETTINGS_FEEDBACK_KEY = "settings_feedback"
 DRAFT_PREFIX = "draft_setting_"
 
-EDITABLE_SETTING_KEYS = (
-    # AI
-    "ollama_model",
-    "llm_temperature",
-    "llm_max_tokens",
-    "ai_context_task_limit",
-
-    # Board defaults
-    "default_statuses",
-    "default_queues",
-    "stale_days_threshold",
-
-    # UI
-    "task_note_height",
-    "note_body_height",
-    "show_age_stale_columns",
-
-    # Timezone
-    "use_system_timezone",
-    "timezone_override",
-
-    # Home
-    "recent_activity_limit",
-    "note_preview_length",
-    "today_focus_limit",
-    "recent_notes_limit",
-
-    # Worklog
-    "time_log_step_minutes",
-    "task_notes_limit",
-)
+EDITABLE_SETTING_KEYS = tuple(key for key in DEFAULTS if key != "tabs")
 
 
 def draft_key(setting_key: str) -> str:
@@ -63,12 +35,8 @@ def setting_to_draft_value(
     """
     Convert an active setting into the value displayed by its form widget.
     """
-    if setting_key == "default_queues":
-        return (
-            "ALL"
-            if value == "ALL"
-            else "Personal only"
-        )
+    if setting_key == "default_queues" and value == ["Personal"]:
+        return "Personal only"
 
     return deepcopy(value)
 
@@ -80,12 +48,8 @@ def draft_to_setting_value(
     """
     Convert a form widget value into the application's active setting format.
     """
-    if setting_key == "default_queues":
-        return (
-            "ALL"
-            if value == "ALL"
-            else ["Personal"]
-        )
+    if setting_key == "default_queues" and value == "Personal only":
+        return ["Personal"]
 
     return deepcopy(value)
 
@@ -97,7 +61,7 @@ def build_settings_from_drafts(
     Build a complete settings dictionary from active values and form drafts.
     
     Noneditable settings, such as the tab list, retain their active values.
-    Editable settings are repalced by their submitted draft values.
+    Editable settings are replaced by their submitted draft values.
     """
 
     settings ={ 
@@ -121,7 +85,7 @@ def persist_settings_drafts(
         writer=write_settings_file,
 ) -> dict[str, Any]:
     """
-    Save alll drafts and apply the validated saved values to the session.
+    Save all drafts and apply the validated saved values to the session.
     """
     candidate_settings = build_settings_from_drafts(
         session_state,
@@ -252,8 +216,8 @@ def render_ai_settings() -> None:
 
     st.slider(
         "Temperature",
-        min_value=0.0,
-        max_value=1.5,
+        min_value=FLOAT_RANGES["llm_temperature"][0],
+        max_value=FLOAT_RANGES["llm_temperature"][1],
         step=0.05,
         key=draft_key("llm_temperature"),
         help="Lower = more consistent. Higher = more creative.",
@@ -261,8 +225,8 @@ def render_ai_settings() -> None:
 
     st.slider(
         "Max response tokens",
-        min_value=128,
-        max_value=2048,
+        min_value=INT_RANGES["llm_max_tokens"][0],
+        max_value=INT_RANGES["llm_max_tokens"][1],
         step=16,
         key=draft_key("llm_max_tokens"),
         help=(
@@ -273,8 +237,8 @@ def render_ai_settings() -> None:
 
     st.slider(
         "AI context task count",
-        min_value=5,
-        max_value=50,
+        min_value=INT_RANGES["ai_context_task_limit"][0],
+        max_value=INT_RANGES["ai_context_task_limit"][1],
         step=1,
         key=draft_key("ai_context_task_limit"),
     )
@@ -285,22 +249,31 @@ def render_board_settings() -> None:
     st.divider()
     st.markdown("### Board Defaults")
 
+    statuses = ["OPEN", "ALL"]
+    queues = ["ALL", "Personal only"]
+    for name, options in (("default_statuses", statuses), ("default_queues", queues)):
+        current = st.session_state[draft_key(name)]
+        if isinstance(current, list):
+            options.append(current)
+
     st.selectbox(
         "Default status filter",
-        options=["OPEN", "ALL"],
+        options=statuses,
+        format_func=lambda value: ", ".join(value) if isinstance(value, list) else value,
         key=draft_key("default_statuses"),
     )
 
     st.selectbox(
         "Default queue filter",
-        options=["ALL", "Personal only"],
+        options=queues,
+        format_func=lambda value: ", ".join(value) if isinstance(value, list) else value,
         key=draft_key("default_queues"),
     )
 
     st.slider(
         "Stale task threshold (days)",
-        min_value=1,
-        max_value=30,
+        min_value=INT_RANGES["stale_days_threshold"][0],
+        max_value=INT_RANGES["stale_days_threshold"][1],
         step=1,
         key=draft_key("stale_days_threshold"),
         help=(
@@ -317,16 +290,16 @@ def render_ui_settings() -> None:
 
     st.slider(
         "Task note entry height",
-        min_value=80,
-        max_value=300,
+        min_value=INT_RANGES["task_note_height"][0],
+        max_value=INT_RANGES["task_note_height"][1],
         step=10,
         key=draft_key("task_note_height"),
     )
 
     st.slider(
         "Notes body height",
-        min_value=120,
-        max_value=600,
+        min_value=INT_RANGES["note_body_height"][0],
+        max_value=INT_RANGES["note_body_height"][1],
         step=10,
         key=draft_key("note_body_height"),
     )
@@ -365,32 +338,32 @@ def render_home_settings() -> None:
 
     st.slider(
         "Recent task activity items",
-        min_value=3,
-        max_value=20,
+        min_value=INT_RANGES["recent_activity_limit"][0],
+        max_value=INT_RANGES["recent_activity_limit"][1],
         step=1,
         key=draft_key("recent_activity_limit"),
     )
 
     st.slider(
         "Recent Activity preview length",
-        min_value=20,
-        max_value=250,
+        min_value=INT_RANGES["note_preview_length"][0],
+        max_value=INT_RANGES["note_preview_length"][1],
         step=5,
         key=draft_key("note_preview_length"),
     )
 
     st.slider(
         "Today's Focus items",
-        min_value=3,
-        max_value=12,
+        min_value=INT_RANGES["today_focus_limit"][0],
+        max_value=INT_RANGES["today_focus_limit"][1],
         step=1,
         key=draft_key("today_focus_limit"),
     )
 
     st.slider(
         "Recent Notes items",
-        min_value=5,
-        max_value=50,
+        min_value=INT_RANGES["recent_notes_limit"][0],
+        max_value=INT_RANGES["recent_notes_limit"][1],
         step=5,
         key=draft_key("recent_notes_limit"),
     )
@@ -403,16 +376,16 @@ def render_worklog_settings() -> None:
 
     st.slider(
         "Time log step (minutes)",
-        min_value=1,
-        max_value=30,
+        min_value=INT_RANGES["time_log_step_minutes"][0],
+        max_value=INT_RANGES["time_log_step_minutes"][1],
         step=1,
         key=draft_key("time_log_step_minutes"),
     )
 
     st.slider(
         "Task Notes history count",
-        min_value=5,
-        max_value=100,
+        min_value=INT_RANGES["task_notes_limit"][0],
+        max_value=INT_RANGES["task_notes_limit"][1],
         step=5,
         key=draft_key("task_notes_limit"),
     )
@@ -478,6 +451,22 @@ def render_settings_tab(
         render_timezone_settings()
         render_home_settings()
         render_worklog_settings()
+        st.divider()
+        st.markdown("### Recycle Bin retention")
+        st.number_input(
+            "Days before permanent deletion (0 = never)",
+            min_value=INT_RANGES["retention_days"][0],
+            max_value=INT_RANGES["retention_days"][1],
+            step=1,
+            key=draft_key("retention_days"),
+        )
+        st.caption(
+            "A positive value permanently removes expired notes and worklogs when you "
+            "save this setting and when you next open Boardroom. It applies to items "
+            "already in the Recycle Bin."
+        )
+
+    render_recycle_bin()
 
     st.divider()
     st.caption(f"Boardroom Personal PSA v{__version__}")

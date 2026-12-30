@@ -21,8 +21,9 @@ env/
 .streamlit/secrets.toml
 
 # --- Local data (SQLite, backups, etc.) ---
-data/*.db
-data/settings.json
+/data/*
+!/data/.gitkeep
+.ruff_cache/
 
 # --- Logs ---
 *.log

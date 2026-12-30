@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from tzlocal import get_localzone_name
 
@@ -31,7 +31,11 @@ def resolve_timezone(session_state, defaults) -> str:
     )
 
     if override:
-        return override
+        try:
+            ZoneInfo(override)
+            return override
+        except (ValueError, ZoneInfoNotFoundError):
+            pass
     
     if use_system:
         try:

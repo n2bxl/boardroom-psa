@@ -85,7 +85,13 @@ This application follows a modular architecture:
     - config.py
     - constants.py
     - date_utils.py
-    - db.py
+    - db.py (database initialization and public API)
+    - db_health.py
+    - migrations.py
+    - models.py
+    - repositories/ (tasks, standalone notes, worklogs and recovery)
+    - settings_store.py
+    - task_intelligence.py
     - note_service.py
     - time_utils.py
     - version.py
@@ -93,6 +99,7 @@ This application follows a modular architecture:
     - board.py
     - home.py
     - notes.py
+    - recycle_bin.py
     - settings.py
     - sidebar.py
     - text_utils.py
@@ -129,6 +136,38 @@ Run the read-only database health check with:
 python -m core.db_health
 ```
 ---
+## Data protection and recovery
+
+Boardroom uses `data/life.db` and `data/settings.json` under the project root, even when
+launched from another directory. If you used a different working directory with an older
+build, locate and back up that database before upgrading. Keep runtime files out of Git.
+Only `data/.gitkeep` belongs in version control. Untracking files leaves older commits intact.
+
+Before upgrading, stop Boardroom and make a separate private copy of the data directory.
+The first launch upgrades the database to schema v3. Validated migration snapshots live
+in `data/backups/`. A snapshot protects the pre-upgrade state and does not include later edits.
+To recover, stop Boardroom, move the current database and any associated SQLite sidecar
+files into a separate private folder, then copy the chosen backup into place as `data/life.db`.
+Keep the original backup. Relaunch to migrate if needed, run the health check and verify
+your tasks and worklog totals. Settings are stored separately.
+
+Delete moves a worklog or standalone note to **Settings → Recycle Bin**. Restore preserves
+the original entry and logged minutes. Permanent deletion requires confirmation. The default
+retention of **0** keeps items indefinitely. Saving a positive number of days enables
+permanent deletion of expired items, including previously deleted entries. Cleanup runs
+when that policy changes and on new app sessions. It does not modify existing backups.
+
+Home and Daily Triage rank open tasks using the same urgency rules. Date comparisons
+use the selected timezone. The last triage report is a session snapshot. Run it again
+to reflect edits. Opening a task from Home expands filters if necessary.
+
+### Developer checks
+
+Use Python 3.14 with SQLite 3.35 or newer. In the project virtual environment, run
+`python -m pytest -q` and `python -m pip check`. Install Ruff with
+`python -m pip install ruff` and run `python -m ruff check app.py core ui tests`.
+The tests use temporary databases and a simulated triage response.
+
 ## Running the Application
 
 Create a virtual environment and install dependencies:

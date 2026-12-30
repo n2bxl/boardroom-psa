@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+DATABASE_PATH = DATA_DIR / "life.db"
+SETTINGS_PATH = DATA_DIR / "settings.json"
+
 APP = {
     "title": "Boardroom",
     "page_icon": "🏛️",
@@ -39,6 +45,9 @@ DEFAULTS = { # TODO: complete AI integrations
     "note_preview_length": 50,
     "today_focus_limit": 6,
     "recent_notes_limit": 20,
+
+    # Retention in days. Zero keeps records until an explicit purge.
+    "retention_days": 0,
 
     # Worklog
     "time_log_step_minutes": 5,

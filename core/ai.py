@@ -37,7 +37,7 @@ def _base_system_prompt() -> str:
 
         Rules:
         - Do NOT ask clarifying questions.
-        - Assume the provided task list is complete.
+        - The task list may be limited. Scope your assessment to the tasks shown.
         - Ignore tasks marked Done.
         - Focus on prioritization and concrete next steps.
         - Be practical, concise, and decisive.

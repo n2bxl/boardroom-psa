@@ -9,14 +9,12 @@ from pathlib import Path
 import tempfile
 from typing import Any, Mapping
 
-from core.config import DEFAULTS
+from core.config import DEFAULTS, SETTINGS_PATH
 from core.constants import QUEUES, STATUS_ORDER
 
 
-SETTINGS_PATH = Path("data/settings.json")
-
-
-_INT_RANGES = {
+INT_RANGES = {
+    "retention_days": (0, 365),
     "llm_max_tokens": (128, 2048),
     "ai_context_task_limit": (5, 50),
     "task_note_height": (80, 300),
@@ -30,7 +28,7 @@ _INT_RANGES = {
     "task_notes_limit": (5, 100),
 }
 
-_FLOAT_RANGES = {
+FLOAT_RANGES = {
     "llm_temperature": (0.0, 1.5),
 }
 
@@ -67,8 +65,8 @@ def _normalize_setting_value(
 
     The boolean indicates whether the supplied value is valid.
     """
-    if key in _INT_RANGES:
-        lower, upper = _INT_RANGES[key]
+    if key in INT_RANGES:
+        lower, upper = INT_RANGES[key]
 
         valid = (
             type(value) is int
@@ -77,8 +75,8 @@ def _normalize_setting_value(
 
         return valid, value
 
-    if key in _FLOAT_RANGES:
-        lower, upper = _FLOAT_RANGES[key]
+    if key in FLOAT_RANGES:
+        lower, upper = FLOAT_RANGES[key]
 
         valid = (
             not isinstance(value, bool)
@@ -185,6 +183,7 @@ def load_settings(
         FileNotFoundError,
         OSError,
         json.JSONDecodeError,
+        UnicodeDecodeError,
     ):
         return deepcopy(dict(defaults))
 

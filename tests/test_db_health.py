@@ -276,19 +276,17 @@ def test_outdated_database_with_complete_path_is_info(
     temp_db,
     monkeypatch,
 ):
+    next_version = db.CURRENT_SCHEMA_VERSION + 1
     monkeypatch.setattr(
         db,
         "CURRENT_SCHEMA_VERSION",
-        3,
+        next_version,
     )
 
     monkeypatch.setattr(
         db_health,
         "MIGRATIONS",
-        {
-            2: lambda connection: None,
-            3: lambda connection: None,
-        },
+        {next_version: lambda connection: None},
     )
 
     results = check_database(temp_db)
@@ -304,7 +302,7 @@ def test_outdated_database_with_complete_path_is_info(
         "migration available"
         in version_result.details
     )
-    assert "version 3" in (
+    assert f"version {next_version}" in (
         version_result.details
     )
 
@@ -312,18 +310,17 @@ def test_outdated_database_with_missing_path_fails(
     temp_db,
     monkeypatch,
 ):
+    next_version = db.CURRENT_SCHEMA_VERSION + 1
     monkeypatch.setattr(
         db,
         "CURRENT_SCHEMA_VERSION",
-        3,
+        next_version,
     )
 
     monkeypatch.setattr(
         db_health,
         "MIGRATIONS",
-        {
-            2: lambda connection: None,
-        },
+        {},
     )
 
     results = check_database(temp_db)
@@ -336,6 +333,6 @@ def test_outdated_database_with_missing_path_fails(
     assert not is_healthy(results)
     assert version_result.status == "FAIL"
     assert (
-        "missing version(s): 3"
+        f"missing version(s): {next_version}"
         in version_result.details
     )
